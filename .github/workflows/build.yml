@@ -4,16 +4,41 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: ps3dev/ps3dev:latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
     env:
       PS3DEV: /usr/local/ps3dev
       PSL1GHT: /usr/local/ps3dev
     steps:
       - uses: actions/checkout@v4
-      - name: Descomprimir
-        run: unzip -o PS3Paint.zip || python3 -m zipfile -e PS3Paint.zip .
+      - name: Restaurar toolchain
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /usr/local/ps3dev
+          key: ps3toolchain-v1
+      - name: Dependencias
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake bison flex gcc libelf-dev make \
+            texinfo libncurses5-dev patch python3 subversion wget zlib1g-dev \
+            libtool libtool-bin python-is-python3 bzip2 pkg-config libgmp-dev xz-utils git
+      - name: Construir ps3toolchain (30-60 min)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /usr/local/ps3dev
+          sudo chown $USER /usr/local/ps3dev
+          git clone https://github.com/ps3dev/ps3toolchain.git
+          cd ps3toolchain && ./toolchain.sh
+      - name: Guardar toolchain en cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /usr/local/ps3dev
+          key: ps3toolchain-v1
+      - name: Descomprimir proyecto
+        run: unzip -o PS3Paint.zip
       - name: Compilar
         working-directory: PS3Paint
         run: |
