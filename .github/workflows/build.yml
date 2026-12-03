@@ -46,7 +46,13 @@ jobs:
         run: unzip -o PS3Paint.zip
       - name: Compilar
         working-directory: PS3Paint
-        run: make
+        run: |
+          pip3 install pycryptodome || true
+          SFO=$(find /usr/local/ps3dev -name 'sfo.py' | head -1)
+          PKG=$(find /usr/local/ps3dev -name 'pkg.py' | head -1)
+          echo "sfo.py en: $SFO"
+          echo "pkg.py en: $PKG"
+          make SFO="$SFO" PKG="$PKG"
       - uses: actions/upload-artifact@v4
         with:
           name: PS3Paint
