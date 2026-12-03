@@ -1,0 +1,25 @@
+name: build-pkg
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ps3dev/ps3dev:latest
+    env:
+      PS3DEV: /usr/local/ps3dev
+      PSL1GHT: /usr/local/ps3dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir
+        run: unzip -o PS3Paint.zip || python3 -m zipfile -e PS3Paint.zip .
+      - name: Compilar
+        working-directory: PS3Paint
+        run: |
+          export PATH=$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin
+          make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS3Paint
+          path: PS3Paint/PS3Paint.pkg
